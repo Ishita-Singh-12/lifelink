@@ -31,7 +31,7 @@ Render Free services sleep after 15 minutes without traffic and may take about a
 ## Local build check
 
 ```bash
-VITE_API_URL=http://127.0.0.1:4173 VITE_BASE_PATH=/community-blood-donor-network/ npm run build
+VITE_API_URL=http://127.0.0.1:4173 VITE_BASE_PATH=/lifelink/ npm run build
 ```
 
 That prepares the static bundle only. The backend must still run separately. Default `npm run demo` remains same-origin local hosting.
