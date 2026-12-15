@@ -84,3 +84,41 @@ test("a provider timeout fails with a clear message instead of a generic error",
     (e) => e.status === 504 && /request form/.test(e.message),
   );
 });
+
+test("a retryable provider error is retried once and can still succeed", async () => {
+  let calls = 0;
+  const result = await extractDraft("Need 2 O+ units", {
+    key: "test",
+    fetchFn: async () => {
+      calls++;
+      if (calls === 1) return { ok: false, status: 503 };
+      return {
+        ok: true,
+        json: async () => ({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      bloodGroup: "O+",
+                      units: 2,
+                      urgency: null,
+                      radiusKm: null,
+                      purpose: null,
+                      area: null,
+                      requestedTimeText: null,
+                      missingFields: [],
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      };
+    },
+  });
+  assert.equal(calls, 2);
+  assert.equal(result.draft.bloodGroup, "O+");
+});
