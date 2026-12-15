@@ -115,7 +115,16 @@ export async function extractDraft(
       throw e;
     }
     if (response.ok) break;
-    const retryable = response.status === 429 || response.status >= 500;
+    if (response.status === 429) {
+      // Quota is not a transient spike: retrying only spends what is left.
+      console.error("Gemini quota exhausted");
+      const e = Error(
+        "Gemini has no quota left right now. Use the request form directly.",
+      );
+      e.status = 429;
+      throw e;
+    }
+    const retryable = response.status >= 500;
     console.error(
       "Gemini responded with status",
       response.status,

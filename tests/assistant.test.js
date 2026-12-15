@@ -122,3 +122,22 @@ test("a retryable provider error is retried once and can still succeed", async (
   assert.equal(calls, 2);
   assert.equal(result.draft.bloodGroup, "O+");
 });
+
+test("an exhausted quota is not retried and says so", async () => {
+  let calls = 0;
+  await assert.rejects(
+    () =>
+      extractDraft("request", {
+        key: "test",
+        fetchFn: async () => {
+          calls++;
+          return { ok: false, status: 429 };
+        },
+      }),
+    (e) =>
+      e.status === 429 &&
+      /quota/.test(e.message) &&
+      /request form/.test(e.message),
+  );
+  assert.equal(calls, 1);
+});
