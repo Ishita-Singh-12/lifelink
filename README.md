@@ -13,11 +13,11 @@ npm run demo
 
 Open http://127.0.0.1:4173. Temporary local mode runs a real MongoDB **replica set**, needed for transactional acceptance and collection. Data resets on shutdown. Fictional records and demo accounts are seeded only when no external database is supplied:
 
-| Account | Email |
-|---|---|
-| Hospital 1 | h1@lifelink.test |
-| Hospital 2 | h2@lifelink.test |
-| Donor 1 (O+) | d1@lifelink.test |
+| Account       | Email               |
+| ------------- | ------------------- |
+| Hospital 1    | h1@lifelink.test    |
+| Hospital 2    | h2@lifelink.test    |
+| Donor 1 (O+)  | d1@lifelink.test    |
 | Administrator | admin@lifelink.test |
 
 Local-only demo password: `LifeLink-demo-2026!`. These credentials are intentionally public demo fixtures, never created in persistent mode.

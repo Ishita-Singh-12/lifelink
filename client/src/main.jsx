@@ -29,9 +29,18 @@ import "@fontsource/dm-sans/700.css";
 import "@fontsource/manrope/700.css";
 import "@fontsource/manrope/800.css";
 import "./style.css";
-import {Account,Workflow,Inbox,Approvals,RequestAssistant} from "./Account.jsx";
+import {
+  Account,
+  Workflow,
+  Inbox,
+  Approvals,
+  RequestAssistant,
+} from "./Account.jsx";
 const apiOrigin = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
-const socket = io(apiOrigin || undefined,{autoConnect:false,withCredentials:true});
+const socket = io(apiOrigin || undefined, {
+  autoConnect: false,
+  withCredentials: true,
+});
 async function api(path, method = "GET", body) {
   const res = await fetch(`${apiOrigin}/api${path}`, {
     method,
@@ -58,7 +67,8 @@ function distance(a, b) {
 }
 const groups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 function App() {
-  const [user,setUser]=useState(undefined),[isDemo,setIsDemo]=useState(false);
+  const [user, setUser] = useState(undefined),
+    [isDemo, setIsDemo] = useState(false);
   const [data, setData] = useState(null),
     [page, setPage] = useState("Overview"),
     [connected, setConnected] = useState(socket.connected),
@@ -70,11 +80,22 @@ function App() {
     [group, setGroup] = useState("All groups"),
     [donorId, setDonorId] = useState("d1"),
     [alerts, setAlerts] = useState([]),
-    [focusRequest, setFocusRequest] = useState(null),[serverMatches,setServerMatches]=useState([]),
+    [focusRequest, setFocusRequest] = useState(null),
+    [serverMatches, setServerMatches] = useState([]),
     [lastUpdated, setLastUpdated] = useState(new Date());
-  useEffect(()=>{api("/auth/me").then(r=>{setUser(r.user);setIsDemo(r.demo);}).catch(e=>setError(e.message));},[]);
   useEffect(() => {
-    if(!user)return;socket.connect();setPage(user.role==="donor"?"Donor portal":"Overview");if(user.donorId)setDonorId(user.donorId);
+    api("/auth/me")
+      .then((r) => {
+        setUser(r.user);
+        setIsDemo(r.demo);
+      })
+      .catch((e) => setError(e.message));
+  }, []);
+  useEffect(() => {
+    if (!user) return;
+    socket.connect();
+    setPage(user.role === "donor" ? "Donor portal" : "Overview");
+    if (user.donorId) setDonorId(user.donorId);
     setConnected(socket.connected);
     api("/state")
       .then(setData)
@@ -102,7 +123,8 @@ function App() {
       socket.off("connect", connect);
       socket.off("disconnect", disconnect);
       socket.off("donor:alert", alert);
-      socket.off("activity", activity);socket.disconnect();
+      socket.off("activity", activity);
+      socket.disconnect();
     };
   }, [user]);
   useEffect(() => {
@@ -112,7 +134,13 @@ function App() {
     setAlerts([]);
     return () => socket.off("connect", join);
   }, [donorId]);
-  useEffect(()=>{if(!focusRequest||user?.role!=="hospital")return;setServerMatches([]);api("/requests/"+focusRequest.id+"/matches").then(setServerMatches).catch(e=>setError(e.message));},[focusRequest,user]);
+  useEffect(() => {
+    if (!focusRequest || user?.role !== "hospital") return;
+    setServerMatches([]);
+    api("/requests/" + focusRequest.id + "/matches")
+      .then(setServerMatches)
+      .catch((e) => setError(e.message));
+  }, [focusRequest, user]);
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(""), 6000);
@@ -164,7 +192,8 @@ function App() {
       setBusy(false);
     }
   };
-  if(user===null)return <Account api={api} demo={isDemo} onSignedIn={setUser}/>;
+  if (user === null)
+    return <Account api={api} demo={isDemo} onSignedIn={setUser} />;
   if (!data)
     return (
       <div className="loading">
@@ -191,19 +220,37 @@ function App() {
       ["Open", "Scheduled"].includes(r.status),
     ),
     stock = data.inventory.reduce((n, i) => n + i.units, 0),
-    donor = data.donors.find((d) => d.id === donorId)||{id:"",name:"Coordinator",bloodGroup:"",area:"",available:false,location:{lat:0,lng:0}};
+    donor = data.donors.find((d) => d.id === donorId) || {
+      id: "",
+      name: "Coordinator",
+      bloodGroup: "",
+      area: "",
+      available: false,
+      location: { lat: 0, lng: 0 },
+    };
   const filtered = data.donors.filter(
     (d) =>
       (group === "All groups" || d.bloodGroup === group) &&
       `${d.name} ${d.area}`.toLowerCase().includes(search.toLowerCase()),
   );
-  const nav = (user.role==="donor"?[["Donor portal",HeartHandshake],["Appointments",Clock]]:user.role==="admin"?[["Overview",LayoutDashboard],["Institution approvals",Building2]]:[
-    ["Overview", LayoutDashboard],
-    ["Donor directory", Users],
-    ["Blood requests", ClipboardList],
-    ["Blood inventory", Package],
-    ["Appointments",Clock],
-  ]);
+  const nav =
+    user.role === "donor"
+      ? [
+          ["Donor portal", HeartHandshake],
+          ["Appointments", Clock],
+        ]
+      : user.role === "admin"
+        ? [
+            ["Overview", LayoutDashboard],
+            ["Institution approvals", Building2],
+          ]
+        : [
+            ["Overview", LayoutDashboard],
+            ["Donor directory", Users],
+            ["Blood requests", ClipboardList],
+            ["Blood inventory", Package],
+            ["Appointments", Clock],
+          ];
   const hospital = (id) => data.hospitals.find((h) => h.id === id);
   const badge = (status) => (
     <span className={`badge ${status.toLowerCase()}`}>
@@ -279,7 +326,7 @@ function App() {
         {data.inventory.map((i) => (
           <div
             className={`blood-card ${i.units <= 3 ? "low" : ""}`}
-            key={i.hospitalId+"-"+i.bloodGroup}
+            key={i.hospitalId + "-" + i.bloodGroup}
           >
             <div className="blood-top">
               <span>{i.bloodGroup}</span>
@@ -295,8 +342,11 @@ function App() {
             <small className={i.units <= 3 ? "red" : ""}>
               {i.units <= 3 ? "Low stock" : "Available"}
             </small>
-            <small>{hospital(i.hospitalId)?.name} · Updated {new Date(i.updatedAt).toLocaleString()}</small>
-            {editable && user.role==="hospital" && (
+            <small>
+              {hospital(i.hospitalId)?.name} · Updated{" "}
+              {new Date(i.updatedAt).toLocaleString()}
+            </small>
+            {editable && user.role === "hospital" && (
               <label className="inventory-edit">
                 Set units
                 <input
@@ -362,7 +412,7 @@ function App() {
               </p>
               <button
                 className={`availability ${d.available ? "is-available" : ""}`}
-                disabled={busy||user.role!=="donor"}
+                disabled={busy || user.role !== "donor"}
                 onClick={() =>
                   action(`/donors/${d.id}`, "PATCH", {
                     available: !d.available,
@@ -382,7 +432,7 @@ function App() {
       </>
     );
   }
-  const nearby = available.slice(0,4);
+  const nearby = available.slice(0, 4);
   return (
     <div className="app">
       <aside className="sidebar">
@@ -438,7 +488,17 @@ function App() {
             <p>Connect the right donor to the right place, when it matters.</p>
           </div>
           <div className="profile">
-            <button className="secondary" onClick={async()=>{await api("/auth/logout","POST");setData(null);setUser(null);socket.disconnect();}}>Sign out</button>
+            <button
+              className="secondary"
+              onClick={async () => {
+                await api("/auth/logout", "POST");
+                setData(null);
+                setUser(null);
+                socket.disconnect();
+              }}
+            >
+              Sign out
+            </button>
             <div>
               <b>{user.name}</b>
               <small>{user.role} account</small>
@@ -463,12 +523,23 @@ function App() {
             <button
               className="icon-button notification-button"
               aria-label="View donor alerts"
-              disabled={user.role!=="donor"} onClick={() => setPage("Donor portal")}
+              disabled={user.role !== "donor"}
+              onClick={() => setPage("Donor portal")}
             >
               <Bell size={19} />
               {alerts.length > 0 && <span>{alerts.length}</span>}
             </button>
-            <button className="secondary" onClick={async()=>{await api("/auth/logout","POST");setData(null);setUser(null);socket.disconnect();}}>Sign out</button>
+            <button
+              className="secondary"
+              onClick={async () => {
+                await api("/auth/logout", "POST");
+                setData(null);
+                setUser(null);
+                socket.disconnect();
+              }}
+            >
+              Sign out
+            </button>
           </div>
         </header>
         <div className="content">
@@ -495,7 +566,11 @@ function App() {
                     : "Manage your community blood network in real time."}
               </p>
             </div>
-            <button className="primary" hidden={user.role!=="hospital"} onClick={() => setModal(true)}>
+            <button
+              className="primary"
+              hidden={user.role !== "hospital"}
+              onClick={() => setModal(true)}
+            >
               <Plus size={18} />
               Create blood request
             </button>
@@ -554,7 +629,10 @@ function App() {
                 <div className="section-heading">
                   <div>
                     <h2>Blood group inventory</h2>
-                    <p>Your institution's entered stock. Check update times for freshness.</p>
+                    <p>
+                      Your institution's entered stock. Check update times for
+                      freshness.
+                    </p>
                   </div>
                   <button
                     className="text-button"
@@ -577,13 +655,25 @@ function App() {
                       <MapPin size={13} /> Chennai
                     </span>
                   </div>
-                  <div className="network-map privacy-map"><ShieldCheck size={42}/><h3>Donor locations stay private</h3><p>LifeLink calculates request matches on the server. Exact donor coordinates are not sent to the coordinator dashboard.</p><b>{available.length} available donors</b></div>
+                  <div className="network-map privacy-map">
+                    <ShieldCheck size={42} />
+                    <h3>Donor locations stay private</h3>
+                    <p>
+                      LifeLink calculates request matches on the server. Exact
+                      donor coordinates are not sent to the coordinator
+                      dashboard.
+                    </p>
+                    <b>{available.length} available donors</b>
+                  </div>
                 </section>
                 <section className="panel nearest-panel">
                   <div className="section-heading">
                     <div>
                       <h2>Available community donors</h2>
-                      <p>Exact locations are private. Request matches are ranked on the server.</p>
+                      <p>
+                        Exact locations are private. Request matches are ranked
+                        on the server.
+                      </p>
                     </div>
                     <Users size={20} />
                   </div>
@@ -597,9 +687,7 @@ function App() {
                       </div>
                       <div>
                         <b>{d.name}</b>
-                        <small>
-                          {d.area}
-                        </small>
+                        <small>{d.area}</small>
                       </div>
                       <span className="blood-tag">{d.bloodGroup}</span>
                     </div>
@@ -630,9 +718,15 @@ function App() {
               </section>
             </>
           )}
-          {page === "Donor portal" && user.role==="donor" && <Inbox api={api}/>}
-          {page === "Institution approvals" && <Approvals api={api} action={action}/>}
-          {page === "Appointments" && <Workflow data={data} action={action} busy={busy}/>}
+          {page === "Donor portal" && user.role === "donor" && (
+            <Inbox api={api} />
+          )}
+          {page === "Institution approvals" && (
+            <Approvals api={api} action={action} />
+          )}
+          {page === "Appointments" && (
+            <Workflow data={data} action={action} busy={busy} />
+          )}
           {page === "Blood inventory" && (
             <section className="panel">
               <div className="section-heading">
@@ -688,7 +782,6 @@ function App() {
                   </p>
                 </div>
                 <div className="donor-controls">
-
                   <button
                     className={`availability ${donor.available ? "is-available" : ""}`}
                     disabled={busy}
@@ -840,7 +933,8 @@ function App() {
                   </p>
                   <button
                     className="text-button"
-                    hidden={user.role!=="hospital"} onClick={() => setModal(true)}
+                    hidden={user.role !== "hospital"}
+                    onClick={() => setModal(true)}
                   >
                     Hospital coordinators create requests
                     <Plus size={16} />
@@ -895,7 +989,24 @@ function App() {
             </span>
             <h2 id="request-title">Create a blood request</h2>
             <p>Reach available, exact-group donors closest to your hospital.</p>
-            <RequestAssistant api={api} onDraft={draft=>{const form=document.querySelector("[role=dialog] form");for(const key of ["bloodGroup","units","urgency","radiusKm","purpose"])if(draft[key]!==null)form.elements.namedItem(key).value=draft[key];setToast("Draft applied. Review all fields, then confirm before posting.");}}/>
+            <RequestAssistant
+              api={api}
+              onDraft={(draft) => {
+                const form = document.querySelector("[role=dialog] form");
+                for (const key of [
+                  "bloodGroup",
+                  "units",
+                  "urgency",
+                  "radiusKm",
+                  "purpose",
+                ])
+                  if (draft[key] !== null)
+                    form.elements.namedItem(key).value = draft[key];
+                setToast(
+                  "Draft applied. Review all fields, then confirm before posting.",
+                );
+              }}
+            />
             <form
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -925,11 +1036,13 @@ function App() {
               <label>
                 Hospital
                 <select name="hospitalId" defaultValue={user.hospitalId}>
-                  {data.hospitals.filter(h=>h.id===user.hospitalId).map((h) => (
-                    <option key={h.id} value={h.id}>
-                      {h.name}
-                    </option>
-                  ))}
+                  {data.hospitals
+                    .filter((h) => h.id === user.hospitalId)
+                    .map((h) => (
+                      <option key={h.id} value={h.id}>
+                        {h.name}
+                      </option>
+                    ))}
                 </select>
               </label>
               <div className="form-row">
@@ -989,7 +1102,10 @@ function App() {
                   {error}
                 </p>
               )}
-              <label className="consent-row"><input type="checkbox" required/> I reviewed this request and confirm its group, units, institution and priority.</label>
+              <label className="consent-row">
+                <input type="checkbox" required /> I reviewed this request and
+                confirm its group, units, institution and priority.
+              </label>
               <button className="primary wide" disabled={busy}>
                 {busy ? "Sending..." : "Create & notify donors"}
                 <ArrowUpRight size={17} />
@@ -1001,7 +1117,10 @@ function App() {
       {focusRequest &&
         (() => {
           const r = data.requests.find((x) => x.id === focusRequest.id);
-          const matches = serverMatches.map(d=>({...d,distance:d.distanceKm}));
+          const matches = serverMatches.map((d) => ({
+            ...d,
+            distance: d.distanceKm,
+          }));
           return (
             <div className="modal-backdrop">
               <section
@@ -1022,7 +1141,8 @@ function App() {
                   {r.bloodGroup} · {hospital(r.hospitalId).name}
                 </h2>
                 <p>
-                  {r.units} units requested · {r.collectedUnits||0} confirmed collected · {r.radiusKm} km search radius
+                  {r.units} units requested · {r.collectedUnits || 0} confirmed
+                  collected · {r.radiusKm} km search radius
                 </p>
                 {badge(r.status)}
                 <h3 className="detail-subtitle">
@@ -1047,7 +1167,10 @@ function App() {
                 )}
                 {["Open", "Scheduled"].includes(r.status) && (
                   <div className="form-row detail-actions">
-                    <p>Confirm collection in Appointments to fulfill this request.</p>
+                    <p>
+                      Confirm collection in Appointments to fulfill this
+                      request.
+                    </p>
                     <button
                       className="secondary"
                       disabled={busy}
@@ -1074,4 +1197,7 @@ function App() {
 }
 createRoot(document.getElementById("root")).render(<App />);
 
-if('serviceWorker' in navigator)navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js').catch(()=>{});
+if ("serviceWorker" in navigator)
+  navigator.serviceWorker
+    .register(import.meta.env.BASE_URL + "sw.js")
+    .catch(() => {});

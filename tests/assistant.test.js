@@ -1,4 +1,70 @@
-import {test} from 'node:test';import assert from 'node:assert/strict';import {extractDraft} from '../server/assistant.js';
-const draft={bloodGroup:'O+',units:2,urgency:null,radiusKm:null,purpose:null,area:'Adyar',requestedTimeText:'this evening',missingFields:[]};
-test('Gemini adapter extracts a review-only draft and derives missing fields',async()=>{let request;const result=await extractDraft('Need 2 O+ units near Adyar this evening',{key:'test-only',fetchFn:async(url,opts)=>{request={url,opts};return {ok:true,json:async()=>({candidates:[{content:{parts:[{text:JSON.stringify(draft)}]}}]})};}});assert.equal(result.requiresConfirmation,true);assert.deepEqual(result.draft.missingFields,['urgency','radiusKm','purpose']);assert.ok(request.opts.headers['x-goog-api-key']);assert.ok(!request.url.includes('test-only'));assert.ok(JSON.parse(request.opts.body).generationConfig.responseJsonSchema);});
-test('unconfigured, provider failure and invalid output fail safely',async()=>{await assert.rejects(()=>extractDraft('request',{key:''}),e=>e.status===503);await assert.rejects(()=>extractDraft('request',{key:'test',fetchFn:async()=>({ok:false})}),e=>e.status===502);await assert.rejects(()=>extractDraft('request',{key:'test',fetchFn:async()=>({ok:true,json:async()=>({candidates:[{content:{parts:[{text:'{"units":999,"publish":true}'}]}}]})})}),e=>e.status===502);});
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { extractDraft } from "../server/assistant.js";
+const draft = {
+  bloodGroup: "O+",
+  units: 2,
+  urgency: null,
+  radiusKm: null,
+  purpose: null,
+  area: "Adyar",
+  requestedTimeText: "this evening",
+  missingFields: [],
+};
+test("Gemini adapter extracts a review-only draft and derives missing fields", async () => {
+  let request;
+  const result = await extractDraft("Need 2 O+ units near Adyar this evening", {
+    key: "test-only",
+    fetchFn: async (url, opts) => {
+      request = { url, opts };
+      return {
+        ok: true,
+        json: async () => ({
+          candidates: [
+            { content: { parts: [{ text: JSON.stringify(draft) }] } },
+          ],
+        }),
+      };
+    },
+  });
+  assert.equal(result.requiresConfirmation, true);
+  assert.deepEqual(result.draft.missingFields, [
+    "urgency",
+    "radiusKm",
+    "purpose",
+  ]);
+  assert.ok(request.opts.headers["x-goog-api-key"]);
+  assert.ok(!request.url.includes("test-only"));
+  assert.ok(JSON.parse(request.opts.body).generationConfig.responseJsonSchema);
+});
+test("unconfigured, provider failure and invalid output fail safely", async () => {
+  await assert.rejects(
+    () => extractDraft("request", { key: "" }),
+    (e) => e.status === 503,
+  );
+  await assert.rejects(
+    () =>
+      extractDraft("request", {
+        key: "test",
+        fetchFn: async () => ({ ok: false }),
+      }),
+    (e) => e.status === 502,
+  );
+  await assert.rejects(
+    () =>
+      extractDraft("request", {
+        key: "test",
+        fetchFn: async () => ({
+          ok: true,
+          json: async () => ({
+            candidates: [
+              {
+                content: { parts: [{ text: '{"units":999,"publish":true}' }] },
+              },
+            ],
+          }),
+        }),
+      }),
+    (e) => e.status === 502,
+  );
+});
