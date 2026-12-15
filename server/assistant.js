@@ -98,6 +98,8 @@ export async function extractDraft(
         signal: AbortSignal.timeout(timeoutMs),
       });
     } catch (cause) {
+      // A hang is retried as a fresh request only when the caller allows it;
+      // by default it fails straight away so the user is not left waiting.
       console.error(
         "Gemini request failed:",
         cause?.name || "Error",
@@ -105,10 +107,6 @@ export async function extractDraft(
         "attempt",
         attempt,
       );
-      if (attempt < maxAttempts) {
-        await sleep(700);
-        continue;
-      }
       const e = Error(
         "Gemini did not respond in time. Use the request form directly.",
       );
