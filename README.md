@@ -63,7 +63,7 @@ Generate app-specific VAPID keys locally with `npx web-push generate-vapid-keys 
 
 ## Persistent development / future hosting
 
-Use a **dedicated new database** via `MONGODB_URI`, with replica-set/transaction support (for example Atlas). Never point this revision at StoryWeaver. Persistent mode does not seed demo users or records; bootstrap an admin explicitly:
+Use a **dedicated new database** via `MONGODB_URI`, with replica-set/transaction support (for example Atlas). Persistent mode does not seed demo users or records; bootstrap an admin explicitly:
 
 ```sh
 # Set MONGODB_URI, ADMIN_EMAIL and ADMIN_PASSWORD securely first.
