@@ -53,7 +53,7 @@ export GEMINI_MODEL='gemini-3.8-flash'
 npm run demo
 ```
 
-The default model is `gemini-3.6-flash`, a small model suited to this extraction task; set `GEMINI_MODEL` to change it. Larger models such as `gemini-3.8-flash` give the same draft but were answering with HTTP 503 "experiencing high demand" often enough to make the assistant unreliable. `GEMINI_TIMEOUT_MS` and `GEMINI_ATTEMPTS` tune the wait and the single retry. Missing key, timeout, provider error or invalid output produces a manual-form fallback. Tests mock transport, not medical data. No real provider call was made during no-key validation. Check quota/billing before enabling real traffic.
+The default model is `gemini-3.8-flash`; set `GEMINI_MODEL` to change it. On a free-tier key the smaller models (`gemini-3.5-flash-lite`, `gemini-3.6-flash`) answer with HTTP 429 "exceeded your current quota", while `gemini-3.8-flash` occasionally answers 503 "experiencing high demand"; the adapter retries once and then falls back to the manual form. `GEMINI_TIMEOUT_MS` and `GEMINI_ATTEMPTS` tune the wait and the retry. Missing key, timeout, provider error or invalid output produces a manual-form fallback. Tests mock transport, not medical data. No real provider call was made during no-key validation. Check quota/billing before enabling real traffic.
 
 The assistant warns against entering patient names, contact details or clinical records; the entered text goes to Gemini only when the user clicks Create draft. The server does not persist raw prompts or model responses. This warning is not a complete DLP system. Deploy only with a reviewed data policy.
 

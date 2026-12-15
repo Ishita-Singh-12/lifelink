@@ -55,7 +55,7 @@ export async function extractDraft(
   {
     fetchFn = fetch,
     key = process.env.GEMINI_API_KEY,
-    model = process.env.GEMINI_MODEL || "gemini-3.6-flash",
+    model = process.env.GEMINI_MODEL || "gemini-3.8-flash",
     timeoutMs = Number(process.env.GEMINI_TIMEOUT_MS) || REQUEST_TIMEOUT_MS,
     attempts = Number(process.env.GEMINI_ATTEMPTS) || 2,
   } = {},
