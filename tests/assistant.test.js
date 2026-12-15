@@ -68,3 +68,19 @@ test("unconfigured, provider failure and invalid output fail safely", async () =
     (e) => e.status === 502,
   );
 });
+
+test("a provider timeout fails with a clear message instead of a generic error", async () => {
+  await assert.rejects(
+    () =>
+      extractDraft("request", {
+        key: "test",
+        timeoutMs: 5,
+        fetchFn: async () => {
+          const e = Error("The operation was aborted due to timeout");
+          e.name = "TimeoutError";
+          throw e;
+        },
+      }),
+    (e) => e.status === 504 && /request form/.test(e.message),
+  );
+});
